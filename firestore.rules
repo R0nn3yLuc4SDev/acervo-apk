@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == "GwPWnJw0ckejpThov31a36U6r9u2";
+    }
+
+    match /links/{slug} {
+      // Visitantes podem consultar somente um link ativo pelo código.
+      allow get: if isAdmin() || resource.data.active == true;
+      // Somente a conta administradora pode listar e alterar links.
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /settings/public {
+      // A página pública precisa ler os anúncios e o tempo de espera.
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

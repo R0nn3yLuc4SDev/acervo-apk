@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426"><title>Acervo APK — Administração</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10233c;--panel2:#142b49;--line:#254565;--blue:#1677ff;--blue2:#0d5ed0;--text:#f3f7ff;--muted:#9bb0ca;--red:#f87171;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#071426,#0a1b31 55%,#071426);font-family:Inter,system-ui,Arial,sans-serif;color:var(--text);min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:750}button:hover{background:var(--blue2)}button.secondary{background:#263d59}button.danger{background:#7f2935}button:disabled{opacity:.5;cursor:not-allowed}
+.wrap{max-width:1180px;margin:auto;padding:26px 18px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#2992ff,#0753c7);display:grid;place-items:center;font-weight:950;font-size:22px}.brand h1{font-size:21px;margin:0}.brand small{color:var(--muted);letter-spacing:.12em}.card{background:rgba(16,35,60,.92);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:0 14px 40px #0002}.login{max-width:420px;margin:8vh auto}.login h2,.section-title{margin:0 0 16px}.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}.field label{font-size:13px;color:#b8c9dd;font-weight:700}.field input,.field textarea{width:100%;background:#091a2e;border:1px solid #315170;color:white;border-radius:10px;padding:12px;outline:none}.field input:focus,.field textarea:focus{border-color:#3897ff}.field textarea{min-height:100px;resize:vertical}.muted{color:var(--muted);font-size:13px;line-height:1.55}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:17px}.metric span{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:27px;margin-top:7px}.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #29435f;font-size:13px}th{color:#9bb0ca;font-weight:700}.pill{padding:4px 8px;border-radius:99px;font-size:11px;background:#123e35;color:#72e5ba}.pill.off{background:#47252d;color:#ff9a9a}.notice{padding:11px 13px;border-radius:10px;background:#102e50;color:#b7d9ff;margin:12px 0;font-size:13px}.status{min-height:20px;color:#8cc5ff;font-size:13px;margin-top:10px}.ad-grid{display:grid;grid-template-columns:1fr;gap:10px}.footer{margin-top:20px;text-align:center;color:#6984a4;font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.top{align-items:flex-start}.top .actions{justify-content:flex-end}}
+@media(max-width:480px){.wrap{padding:18px 12px}.grid{gap:8px}.metric{padding:13px}.metric strong{font-size:22px}.card{padding:15px}.top{flex-direction:column}.top .actions{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">A</div><div><h1>Acervo APK</h1><small>PAINEL ADMINISTRATIVO</small></div></div>
+    <div class="actions"><button id="refreshBtn" class="secondary hidden">Atualizar</button><button id="logoutBtn" class="secondary hidden">Sair</button></div>
+  </header>
+
+  <section id="loginView" class="card login">
+    <h2>Acesso administrativo</h2>
+    <p class="muted">Entre com a conta administradora cadastrada no Firebase.</p>
+    <form id="loginForm">
+      <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit" style="width:100%">Entrar no painel</button>
+    </form>
+    <div id="loginStatus" class="status"></div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="notice">Painel local: mantenha este arquivo fora da pasta pública do site. A conta autenticada também precisa estar autorizada nas regras do Firestore e no Worker.</div>
+    <div class="grid">
+      <div class="metric"><span>Links cadastrados</span><strong id="metricLinks">0</strong></div>
+      <div class="metric"><span>Cliques registrados</span><strong id="metricClicks">0</strong></div>
+      <div class="metric"><span>Links ativos</span><strong id="metricActive">0</strong></div>
+      <div class="metric"><span>Tempo de espera</span><strong id="metricTimer">10s</strong></div>
+    </div>
+    <div class="layout">
+      <section class="card">
+        <h2 class="section-title">Criar / editar link</h2>
+        <form id="linkForm">
+          <div class="field"><label for="slug">Código personalizado</label><input id="slug" placeholder="ex: gta6 ou apk-premium" minlength="3" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" required></div>
+          <div class="field"><label for="destination">URL de destino</label><input id="destination" type="url" placeholder="https://exemplo.com/arquivo" required></div>
+          <div class="field"><label for="linkTitle">Título da página de espera</label><input id="linkTitle" placeholder="Seu link está quase pronto"></div>
+          <label class="muted"><input id="active" type="checkbox" checked> Link ativo</label>
+          <div class="actions" style="margin-top:14px"><button type="submit">Salvar link</button><button type="button" id="clearLink" class="secondary">Limpar</button></div>
+        </form>
+        <div id="linkStatus" class="status"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Monetização e espera</h2>
+        <form id="settingsForm">
+          <div class="field"><label for="countdown">Contagem regressiva (segundos)</label><input id="countdown" type="number" min="0" max="60" value="10" required></div>
+          <div class="ad-grid">
+            <div class="field"><label for="topAd">Código Adsterra — anúncio superior</label><textarea id="topAd" placeholder="Cole aqui o código fornecido pela Adsterra"></textarea></div>
+            <div class="field"><label for="middleAd">Código Adsterra — anúncio central</label><textarea id="middleAd" placeholder="Cole aqui o código fornecido pela Adsterra"></textarea></div>
+            <div class="field"><label for="bottomAd">Código Adsterra — anúncio inferior</label><textarea id="bottomAd" placeholder="Cole aqui o código fornecido pela Adsterra"></textarea></div>
+          </div>
+          <button type="submit">Salvar configurações</button>
+        </form>
+        <div id="settingsStatus" class="status"></div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="top" style="margin-bottom:8px"><h2 class="section-title">Seus links</h2><span class="muted" id="listStatus">Carregando...</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Código</th><th>Destino</th><th>Cliques</th><th>Status</th><th>Ações</th></tr></thead><tbody id="linksBody"></tbody></table></div>
+    </section>
+  </section>
+  <div class="footer">Acervo APK · Administração privada</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+/* SUBSTITUA PELOS DADOS DO SEU APP WEB FIREBASE */
+const firebaseConfig = {
+  apiKey: "AIzaSyD0uCIGykxWuempIlsTIp4Q7xlG1PaaHJ8",
+  authDomain: "acervo-videojogos-682c9.firebaseapp.com",
+  projectId: "acervo-videojogos-682c9",
+  storageBucket: "acervo-videojogos-682c9.firebasestorage.app",
+  messagingSenderId: "790808538297",
+  appId: "1:790808538297:web:3a463177b72d966e923f68",
+  measurementId: "G-B63502P8FY"
+};
+/* URL do projeto publicado no Cloudflare Pages */
+const WORKER_BASE_URL = "https://SEU-PROJETO.pages.dev";
+
+const $ = id => document.getElementById(id);
+const loginView=$("loginView"), appView=$("appView");
+let app, auth, db, currentUser=null, linkStats={};
+
+const configured = !Object.values(firebaseConfig).some(v => String(v).includes("COLOQUE_"));
+if (configured) {
+  app=initializeApp(firebaseConfig); auth=getAuth(app); db=getFirestore(app);
+} else {
+  $("loginStatus").textContent="Configure primeiro os dados do Firebase no início deste arquivo.";
+  $("loginForm").querySelector("button").disabled=true;
+}
+
+function status(id,message,isError=false){const el=$(id);el.textContent=message;el.style.color=isError?"#ff9292":"#8cc5ff";}
+function safeUrl(raw){try{const u=new URL(raw);return ["http:","https:"].includes(u.protocol)?u.href:null}catch{return null}}
+function slugValid(s){return /^[a-z0-9_-]{3,40}$/.test(s)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();status("loginStatus","Entrando...");
+  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);}
+  catch(err){status("loginStatus","Não foi possível entrar: "+err.message,true);}
+});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("refreshBtn").addEventListener("click",loadAll);
+
+onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  loginView.classList.toggle("hidden",!!user);
+  appView.classList.toggle("hidden",!user);
+  $("logoutBtn").classList.toggle("hidden",!user);
+  $("refreshBtn").classList.toggle("hidden",!user);
+  if(user) loadAll();
+});
+
+async function loadAll(){
+  if(!currentUser)return;
+  $("listStatus").textContent="Carregando...";
+  try{
+    const [linkSnap,settingsSnap,token]=await Promise.all([
+      getDocs(collection(db,"links")),
+      getDoc(doc(db,"settings","public")),
+      currentUser.getIdToken()
+    ]);
+    const links=linkSnap.docs.map(d=>({slug:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    linkStats={};
+    try{
+      const res=await fetch(WORKER_BASE_URL+"/api/stats",{headers:{Authorization:"Bearer "+token}});
+      if(res.ok){const stats=await res.json();for(const row of stats.links||[])linkStats[row.slug]=row.clicks||0;$("metricClicks").textContent=Number(stats.totalClicks||0).toLocaleString("pt-BR");}
+      else $("metricClicks").textContent="—";
+    }catch{$("metricClicks").textContent="—";}
+    $("metricLinks").textContent=links.length.toLocaleString("pt-BR");
+    $("metricActive").textContent=links.filter(x=>x.active).length.toLocaleString("pt-BR");
+    renderLinks(links);
+    if(settingsSnap.exists()){
+      const s=settingsSnap.data();
+      $("countdown").value=s.countdownSeconds??10;
+      $("metricTimer").textContent=(s.countdownSeconds??10)+"s";
+      $("topAd").value=s.topAdCode||"";
+      $("middleAd").value=s.middleAdCode||"";
+      $("bottomAd").value=s.bottomAdCode||"";
+    }
+    $("listStatus").textContent=links.length+" link(s)";
+  }catch(err){$("listStatus").textContent="Erro ao carregar: "+err.message;}
+}
+
+function renderLinks(links){
+  const body=$("linksBody");body.innerHTML="";
+  if(!links.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum link criado ainda.</td></tr>';return;}
+  for(const link of links){
+    const tr=document.createElement("tr");
+    const destination=String(link.destination||"");
+    tr.innerHTML=`<td><strong>${esc(link.slug)}</strong><br><span class="muted">${esc(WORKER_BASE_URL.replace(/^https?:\/\//,""))}/${esc(link.slug)}</span></td>
+      <td title="${esc(destination)}">${esc(destination.slice(0,42))}${destination.length>42?"…":""}</td>
+      <td>${Number(linkStats[link.slug]||0).toLocaleString("pt-BR")}</td>
+      <td><span class="pill ${link.active?"":"off"}">${link.active?"Ativo":"Pausado"}</span></td>
+      <td><div class="actions"><button class="secondary edit">Editar</button><button class="danger delete">Excluir</button></div></td>`;
+    tr.querySelector(".edit").addEventListener("click",()=>fillLink(link));
+    tr.querySelector(".delete").addEventListener("click",()=>removeLink(link.slug));
+    body.appendChild(tr);
+  }
+}
+
+function fillLink(link){
+  $("slug").value=link.slug;$("destination").value=link.destination||"";$("linkTitle").value=link.title||"";$("active").checked=link.active===true;
+  status("linkStatus","Editando /"+link.slug);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("clearLink").addEventListener("click",()=>{$("linkForm").reset();$("active").checked=true;status("linkStatus","");});
+
+$("linkForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const slug=$("slug").value.trim().toLowerCase(),destination=safeUrl($("destination").value.trim());
+  if(!slugValid(slug)){status("linkStatus","Use 3–40 caracteres: letras, números, hífen ou underline.",true);return;}
+  if(!destination){status("linkStatus","Informe um destino HTTP ou HTTPS válido.",true);return;}
+  try{
+    const ref=doc(db,"links",slug),old=await getDoc(ref);
+    await setDoc(ref,{destination,title:$("linkTitle").value.trim()||"Seu link está quase pronto",active:$("active").checked,createdAt:old.exists()?(old.data().createdAt||serverTimestamp()):serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
+    status("linkStatus","Link salvo: "+WORKER_BASE_URL+"/"+slug);
+    $("linkForm").reset();$("active").checked=true;await loadAll();
+  }catch(err){status("linkStatus","Erro ao salvar: "+err.message,true);}
+});
+
+async function removeLink(slug){
+  if(!confirm("Excluir o link /"+slug+"?"))return;
+  try{await deleteDoc(doc(db,"links",slug));status("linkStatus","Link excluído.");await loadAll();}
+  catch(err){status("linkStatus","Erro ao excluir: "+err.message,true);}
+}
+
+$("settingsForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const seconds=Number($("countdown").value);
+  if(!Number.isInteger(seconds)||seconds<0||seconds>60){status("settingsStatus","Use um tempo entre 0 e 60 segundos.",true);return;}
+  try{
+    await setDoc(doc(db,"settings","public"),{
+      countdownSeconds:seconds,
+      topAdCode:$("topAd").value,
+      middleAdCode:$("middleAd").value,
+      bottomAdCode:$("bottomAd").value,
+      updatedAt:serverTimestamp()
+    },{merge:true});
+    $("metricTimer").textContent=seconds+"s";
+    status("settingsStatus","Configurações salvas.");
+  }catch(err){status("settingsStatus","Erro ao salvar: "+err.message,true);}
+}
+</script>
+</body>
+</html>

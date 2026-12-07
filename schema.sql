@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS link_stats (
+  slug TEXT PRIMARY KEY,
+  clicks INTEGER NOT NULL DEFAULT 0
+);
